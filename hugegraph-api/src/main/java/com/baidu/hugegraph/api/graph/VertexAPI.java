@@ -1,6 +1,9 @@
 package com.baidu.hugegraph.api.graph;
 
+import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 import javax.inject.Singleton;
 import javax.ws.rs.Consumes;
@@ -25,7 +28,6 @@ import com.baidu.hugegraph.api.API;
 import com.baidu.hugegraph.api.filter.StatusFilter.Status;
 import com.baidu.hugegraph.core.GraphManager;
 import com.baidu.hugegraph.server.HugeServer;
-import com.google.common.collect.ImmutableList;
 
 @Path("graphs/{graph}/graph/vertices")
 @Singleton
@@ -39,19 +41,12 @@ public class VertexAPI extends API {
     @Produces(MediaType.APPLICATION_JSON)
     public String create(@Context GraphManager manager,
                          @PathParam("graph") String graph,
-                         String keyValues) {
-        logger.debug("Graph [{}] create vertex: {}", graph, keyValues);
+                         CreateVertex vertex) {
+        logger.debug("Graph [{}] create vertex: {}", graph, vertex);
 
         Graph g = graph(manager, graph);
-
-        // TODO: improve keyValues parse
-        Object[] props = keyValues.split(",");
-        if (props[0].equals("T.label")) {
-            props = ImmutableList.copyOf(props).toArray();
-            props[0] = T.label;
-        }
-
-        return manager.serializer(g).writeVertex(g.addVertex(props));
+        Vertex v = g.addVertex(vertex.properties());
+        return manager.serializer(g).writeVertex(v);
     }
 
     @GET
@@ -79,6 +74,7 @@ public class VertexAPI extends API {
     }
 
     @DELETE
+    @Path("{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     public void delete(@Context GraphManager manager,
                        @PathParam("graph") String graph,
@@ -88,5 +84,26 @@ public class VertexAPI extends API {
         Graph g = graph(manager, graph);
         // TODO: add removeVertex(id) to improve
         g.vertices(id).next().remove();
+    }
+
+    static class CreateVertex {
+
+        public String label;
+        public Map<String, String> properties;
+
+        public Object[] properties() {
+            Object[] props = API.properties(this.properties);
+            List<Object> list = new LinkedList<>(Arrays.asList(props));
+            list.add(0, T.label);
+            list.add(1, this.label);
+            return list.toArray();
+        }
+
+        @Override
+        public String toString() {
+            return String.format("{label=%s, properties=%s}",
+                    this.label,
+                    this.properties);
+        }
     }
 }
