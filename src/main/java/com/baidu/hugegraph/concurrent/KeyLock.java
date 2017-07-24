@@ -28,6 +28,7 @@ public class KeyLock {
     private Striped<Lock> locks;
 
     public KeyLock() {
+        // The default size is availableProcessors() * 4
         this(Runtime.getRuntime().availableProcessors() << 2);
     }
 
