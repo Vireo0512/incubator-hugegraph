@@ -25,6 +25,7 @@ import org.junit.runners.Suite;
 @RunWith(Suite.class)
 @Suite.SuiteClasses({
     RamCacheTest.class,
+    CacheManagerTest.class,
     EventHubTest.class
 })
 public class UnitTestSuite {
