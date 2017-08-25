@@ -21,81 +21,80 @@ package com.baidu.hugegraph.api;
 
 import javax.ws.rs.core.Response;
 
-import org.junit.AfterClass;
 import org.junit.Assert;
-import org.junit.BeforeClass;
+import org.junit.Before;
 import org.junit.Test;
 
 public class VertexApiTest extends BaseApiTest {
 
     private static String path = "/graphs/hugegraph/graph/vertices/";
 
-    @BeforeClass
-    public static void setup() {
-        // add some vertices
-        String lisa = "{"
-                + "\"label\":\"person\","
-                + "\"properties\":{"
-                + "\"name\":\"Lisa\","
-                + "\"city\":\"Beijing\","
-                + "\"age\":20"
-                + "}}";
-        String hebe = "{"
-                + "\"label\":\"person\","
-                + "\"properties\":{"
-                + "\"name\":\"Hebe\","
-                + "\"city\":\"Taipei\","
-                + "\"age\":21"
-                + "}}";
-
-        Response r = newClient().post(path, lisa);
-        Assert.assertEquals(r.readEntity(String.class), 201, r.getStatus());
-
-        r = newClient().post(path, hebe);
-        Assert.assertEquals(r.readEntity(String.class), 201, r.getStatus());
-    }
-
-    @AfterClass
-    public static void teardown() {
-        newClient().delete(path, "person:Lisa");
-        newClient().delete(path, "person:Hebe");
+    @Before
+    public void prepareSchema() {
+        super.initPropertyKey();
+        super.initVertexLabel();
     }
 
     @Test
     public void testCreate() {
-        String vertex = "{\"label\":\"person\","
+        String vertex = "{"
+                + "\"label\":\"person\","
                 + "\"properties\":{"
                 + "\"name\":\"James\","
                 + "\"city\":\"Beijing\","
-                + "\"age\":19}}";
-        Assert.assertEquals(201, client().post(path, vertex).getStatus());
+                + "\"age\":19}"
+                + "}";
+        Response r = client().post(path, vertex);
+        Assert.assertEquals(201, r.getStatus());
     }
 
     @Test
     public void testGet() {
-        String vertex = "person:Lisa";
-        Response r = client().get(path, vertex);
+        String vertex = "{"
+                + "\"label\":\"person\","
+                + "\"properties\":{"
+                + "\"name\":\"James\","
+                + "\"city\":\"Beijing\","
+                + "\"age\":19}"
+                + "}";
+        Response r = client().post(path, vertex);
+        Assert.assertEquals(201, r.getStatus());
+
+        String id = "person:James";
+        r = client().get(path, id);
         Assert.assertEquals(200, r.getStatus());
     }
 
     @Test
-    public void testGetNotFound() {
-        String vertex = "person:!not-exists-this-vertex!";
-        Response r = client().get(path, vertex);
-        Assert.assertEquals(404, r.getStatus());
-    }
-
-    @Test
     public void testList() {
-        Response r = client().get(path);
-        System.out.println("testList(): " + r.readEntity(String.class));
+        String vertex = "{"
+                + "\"label\":\"person\","
+                + "\"properties\":{"
+                + "\"name\":\"James\","
+                + "\"city\":\"Beijing\","
+                + "\"age\":19}"
+                + "}";
+        Response r = client().post(path, vertex);
+        Assert.assertEquals(201, r.getStatus());
+
+        r = client().get(path);
         Assert.assertEquals(200, r.getStatus());
     }
 
     @Test
     public void testDelete() {
-        String vertex = "person:Lisa";
-        Response r = client().delete(path, vertex);
+        String vertex = "{"
+                + "\"label\":\"person\","
+                + "\"properties\":{"
+                + "\"name\":\"James\","
+                + "\"city\":\"Beijing\","
+                + "\"age\":19}"
+                + "}";
+        Response r = client().post(path, vertex);
+        Assert.assertEquals(201, r.getStatus());
+
+        String id = "person:James";
+        r = client().delete(path, id);
         Assert.assertEquals(204, r.getStatus());
     }
 }
