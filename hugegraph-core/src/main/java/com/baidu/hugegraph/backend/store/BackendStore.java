@@ -52,4 +52,7 @@ public interface BackendStore {
 
     // Get metadata by key
     public Object metadata(HugeType type, String meta, Object[] args);
+
+    // Backend features
+    public BackendFeatures features();
 }
