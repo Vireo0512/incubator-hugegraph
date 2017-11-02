@@ -39,7 +39,7 @@ export CLASSPATH="${CLASSPATH:-}:$CP"
 # Change to $BIN's parent
 cd $BIN/..
 
-export hugegraph_LOGDIR="$BIN/../logs"
+export HUGEGRAPH_LOGDIR="$BIN/../logs"
 
 # Find Java
 if [ "$JAVA_HOME" = "" ] ; then
@@ -59,6 +59,6 @@ ARGS="$@"
 if [ $# = 0 ] ; then
     ARGS="conf/gremlin-server.yaml"
 fi
-exec $JAVA -Dhugegraph.logdir="$hugegraph_LOGDIR" \
+exec $JAVA -Dhugegraph.logdir="HUGEGRAPH_LOGDIR" \
 -Dlog4j.configurationFile=conf/gremlin-server-log4j.xml \
 $JAVA_OPTIONS -cp $CP:$CLASSPATH com.baidu.hugegraph.dist.HugeGremlinServer $ARGS

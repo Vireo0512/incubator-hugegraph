@@ -19,22 +19,35 @@
 
 package com.baidu.hugegraph.dist;
 
-import com.baidu.hugegraph.HugeException;
-import com.baidu.hugegraph.server.HugeServer;
+import org.slf4j.Logger;
 
+import com.baidu.hugegraph.HugeException;
+import com.baidu.hugegraph.util.Log;
 
 public class HugeGraphServer {
 
+    private static final Logger LOG = Log.logger(HugeGraphServer.class);
+
     public static void main(String[] args) throws Exception {
-        if (args.length != 1) {
-            throw new HugeException("HugeGraphServer can only accept one " +
-                                    "config file.");
+
+        if (args.length != 2) {
+            String msg = "HugeGraphServer can only accept two config files";
+            LOG.error(msg);
+            throw new HugeException(msg);
         }
 
-        RegisterUtil.registerBackends();
-        RegisterUtil.registerServer();
-
-        // Start HugeGraphServer
-        HugeServer.main(args);
+        try {
+            RegisterUtil.registerBackends();
+            // Start GremlinServer
+            HugeGremlinServer.start(args[0]);
+            // Start HugeRestServer
+            HugeRestServer.start(args[1]);
+        } catch (Exception e) {
+            LOG.error("HugeGraphServer error:", e);
+            throw e;
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOG.info("HugeGraphServer stopped");
+        }));
     }
 }
