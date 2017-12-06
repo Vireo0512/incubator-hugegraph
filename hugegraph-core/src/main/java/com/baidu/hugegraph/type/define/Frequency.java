@@ -19,8 +19,7 @@
 
 package com.baidu.hugegraph.type.define;
 
-
-public enum Frequency {
+public enum Frequency implements SerialEnum {
 
     DEFAULT(0, "default"),
 
@@ -31,24 +30,22 @@ public enum Frequency {
     private byte code = 0;
     private String name = null;
 
-    private Frequency(int code, String name) {
+    static {
+        SerialEnum.register(Frequency.class);
+    }
+
+    Frequency(int code, String name) {
         assert code < 256;
         this.code = (byte) code;
         this.name = name;
     }
 
+    @Override
     public byte code() {
         return this.code;
     }
 
     public String string() {
         return this.name;
-    }
-
-    public String schema() {
-        String schema = this == SINGLE ?
-                        "singleTime" :
-                        "multiTimes";
-        return String.format(".%s()", schema);
     }
 }
