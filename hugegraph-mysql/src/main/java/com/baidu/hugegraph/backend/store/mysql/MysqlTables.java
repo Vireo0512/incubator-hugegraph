@@ -33,13 +33,11 @@ import com.baidu.hugegraph.backend.id.IdGenerator;
 import com.baidu.hugegraph.backend.id.IdUtil;
 import com.baidu.hugegraph.backend.id.SplicingIdGenerator;
 import com.baidu.hugegraph.backend.store.BackendEntry;
+import com.baidu.hugegraph.backend.store.TableDefine;
 import com.baidu.hugegraph.type.HugeType;
 import com.baidu.hugegraph.type.define.Directions;
 import com.baidu.hugegraph.type.define.HugeKeys;
 import com.baidu.hugegraph.util.E;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 
 public class MysqlTables {
 
@@ -56,7 +54,21 @@ public class MysqlTables {
     private static final String SMALL_JSON = "VARCHAR(1024)";
     private static final String LARGE_JSON = "TEXT";
 
-    public static class Counters extends MysqlTable {
+    public static class MysqlTableTemplate extends MysqlTable {
+
+        protected TableDefine define;
+
+        public MysqlTableTemplate(String table) {
+            super(table);
+        }
+
+        @Override
+        public TableDefine tableDefine() {
+            return this.define;
+        }
+    }
+
+    public static class Counters extends MysqlTableTemplate {
 
         public static final String TABLE = "counters";
 
@@ -64,16 +76,11 @@ public class MysqlTables {
 
         public Counters() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap.of(
-                    HugeKeys.SCHEMA_TYPE, VARCHAR,
-                    HugeKeys.ID, INT
-            );
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.SCHEMA_TYPE);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.SCHEMA_TYPE, VARCHAR);
+            this.define.column(HugeKeys.ID, INT);
+            // Primary keys
+            this.define.keys(HugeKeys.SCHEMA_TYPE);
         }
 
         public synchronized Id nextId(MysqlSessions.Session session,
@@ -128,136 +135,106 @@ public class MysqlTables {
         }
     }
 
-    public static class VertexLabel extends MysqlTable {
+    public static class VertexLabel extends MysqlTableTemplate {
 
         public static final String TABLE = "vertex_labels";
 
         public VertexLabel() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap
-                    .<HugeKeys, String>builder()
-                    .put(HugeKeys.ID, DATATYPE_SL)
-                    .put(HugeKeys.NAME, VARCHAR)
-                    .put(HugeKeys.ID_STRATEGY, TINYINT)
-                    .put(HugeKeys.PRIMARY_KEYS, SMALL_JSON)
-                    .put(HugeKeys.NULLABLE_KEYS, SMALL_JSON)
-                    .put(HugeKeys.INDEX_LABELS, SMALL_JSON)
-                    .put(HugeKeys.PROPERTIES, SMALL_JSON)
-                    .put(HugeKeys.ENABLE_LABEL_INDEX, BOOLEAN)
-                    .put(HugeKeys.USER_DATA, LARGE_JSON)
-                    .build();
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.ID);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.ID, DATATYPE_SL);
+            this.define.column(HugeKeys.NAME, VARCHAR);
+            this.define.column(HugeKeys.ID_STRATEGY, TINYINT);
+            this.define.column(HugeKeys.PRIMARY_KEYS, SMALL_JSON);
+            this.define.column(HugeKeys.PROPERTIES, SMALL_JSON);
+            this.define.column(HugeKeys.NULLABLE_KEYS, SMALL_JSON);
+            this.define.column(HugeKeys.INDEX_LABELS, SMALL_JSON);
+            this.define.column(HugeKeys.ENABLE_LABEL_INDEX, BOOLEAN);
+            this.define.column(HugeKeys.USER_DATA, LARGE_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.ID);
         }
     }
 
-    public static class EdgeLabel extends MysqlTable {
+    public static class EdgeLabel extends MysqlTableTemplate {
 
         public static final String TABLE = "edge_labels";
 
         public EdgeLabel() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap
-                    .<HugeKeys, String>builder()
-                    .put(HugeKeys.ID, DATATYPE_SL)
-                    .put(HugeKeys.NAME, VARCHAR)
-                    .put(HugeKeys.FREQUENCY, TINYINT)
-                    .put(HugeKeys.SOURCE_LABEL, DATATYPE_SL)
-                    .put(HugeKeys.TARGET_LABEL, DATATYPE_SL)
-                    .put(HugeKeys.SORT_KEYS, SMALL_JSON)
-                    .put(HugeKeys.NULLABLE_KEYS, SMALL_JSON)
-                    .put(HugeKeys.INDEX_LABELS, SMALL_JSON)
-                    .put(HugeKeys.PROPERTIES, SMALL_JSON)
-                    .put(HugeKeys.ENABLE_LABEL_INDEX, BOOLEAN)
-                    .put(HugeKeys.USER_DATA, LARGE_JSON)
-                    .build();
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.ID);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.ID, DATATYPE_SL);
+            this.define.column(HugeKeys.NAME, VARCHAR);
+            this.define.column(HugeKeys.FREQUENCY, TINYINT);
+            this.define.column(HugeKeys.SOURCE_LABEL, DATATYPE_SL);
+            this.define.column(HugeKeys.TARGET_LABEL, DATATYPE_SL);
+            this.define.column(HugeKeys.SORT_KEYS, SMALL_JSON);
+            this.define.column(HugeKeys.PROPERTIES, SMALL_JSON);
+            this.define.column(HugeKeys.NULLABLE_KEYS, SMALL_JSON);
+            this.define.column(HugeKeys.INDEX_LABELS, SMALL_JSON);
+            this.define.column(HugeKeys.ENABLE_LABEL_INDEX, BOOLEAN);
+            this.define.column(HugeKeys.USER_DATA, LARGE_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.ID);
         }
     }
 
-    public static class PropertyKey extends MysqlTable {
+    public static class PropertyKey extends MysqlTableTemplate {
 
         public static final String TABLE = "property_keys";
 
         public PropertyKey() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap
-                    .<HugeKeys, String>builder()
-                    .put(HugeKeys.ID, DATATYPE_PK)
-                    .put(HugeKeys.NAME, VARCHAR)
-                    .put(HugeKeys.DATA_TYPE, TINYINT)
-                    .put(HugeKeys.CARDINALITY, TINYINT)
-                    .put(HugeKeys.PROPERTIES, SMALL_JSON)
-                    .put(HugeKeys.USER_DATA, LARGE_JSON)
-                    .build();
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.ID);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.ID, DATATYPE_PK);
+            this.define.column(HugeKeys.NAME, VARCHAR);
+            this.define.column(HugeKeys.DATA_TYPE, TINYINT);
+            this.define.column(HugeKeys.CARDINALITY, TINYINT);
+            this.define.column(HugeKeys.PROPERTIES, SMALL_JSON);
+            this.define.column(HugeKeys.USER_DATA, LARGE_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.ID);
         }
     }
 
-    public static class IndexLabel extends MysqlTable {
+    public static class IndexLabel extends MysqlTableTemplate {
 
         public static final String TABLE = "index_labels";
 
         public IndexLabel() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap
-                    .<HugeKeys, String>builder()
-                    .put(HugeKeys.ID, DATATYPE_IL)
-                    .put(HugeKeys.BASE_TYPE, TINYINT)
-                    .put(HugeKeys.BASE_VALUE, DATATYPE_SL)
-                    .put(HugeKeys.NAME, VARCHAR)
-                    .put(HugeKeys.INDEX_TYPE, TINYINT)
-                    .put(HugeKeys.FIELDS, SMALL_JSON)
-                    .build();
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.ID);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.ID, DATATYPE_IL);
+            this.define.column(HugeKeys.NAME, VARCHAR);
+            this.define.column(HugeKeys.BASE_TYPE, TINYINT);
+            this.define.column(HugeKeys.BASE_VALUE, DATATYPE_SL);
+            this.define.column(HugeKeys.INDEX_TYPE, TINYINT);
+            this.define.column(HugeKeys.FIELDS, SMALL_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.ID);
         }
     }
 
-    public static class Vertex extends MysqlTable {
+    public static class Vertex extends MysqlTableTemplate {
 
         public static final String TABLE = "vertices";
 
         public Vertex() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap.of(
-                    HugeKeys.ID, VARCHAR,
-                    HugeKeys.LABEL, DATATYPE_SL,
-                    HugeKeys.PROPERTIES, LARGE_JSON
-            );
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(HugeKeys.ID);
-            this.createTable(session, columns, pkeys);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.ID, VARCHAR);
+            this.define.column(HugeKeys.LABEL, DATATYPE_SL);
+            this.define.column(HugeKeys.PROPERTIES, LARGE_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.ID);
         }
     }
 
-    public static class Edge extends MysqlTable {
+    public static class Edge extends MysqlTableTemplate {
 
         public static final String TABLE_PREFIX = "edges";
 
         private final Directions direction;
-
         private final String delByLabelTemplate;
 
         public Edge(Directions direction) {
@@ -267,32 +244,18 @@ public class MysqlTables {
             this.delByLabelTemplate = String.format(
                                       "DELETE FROM %s WHERE %s = ?;",
                                       table(), formatKey(HugeKeys.LABEL));
-        }
 
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap
-                    .<HugeKeys, String>builder()
-                    .put(HugeKeys.OWNER_VERTEX, VARCHAR)
-                    .put(HugeKeys.DIRECTION, TINYINT)
-                    .put(HugeKeys.LABEL, DATATYPE_SL)
-                    .put(HugeKeys.SORT_VALUES, VARCHAR)
-                    .put(HugeKeys.OTHER_VERTEX, VARCHAR)
-                    .put(HugeKeys.PROPERTIES, LARGE_JSON)
-                    .build();
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(
-                    HugeKeys.OWNER_VERTEX,
-                    HugeKeys.DIRECTION,
-                    HugeKeys.LABEL,
-                    HugeKeys.SORT_VALUES,
-                    HugeKeys.OTHER_VERTEX
-            );
-            this.createTable(session, columns, pkeys);
-        }
-
-        @Override
-        protected List<HugeKeys> idColumnName() {
-            return Arrays.asList(EdgeId.KEYS);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.OWNER_VERTEX, VARCHAR);
+            this.define.column(HugeKeys.DIRECTION, TINYINT);
+            this.define.column(HugeKeys.LABEL, DATATYPE_SL);
+            this.define.column(HugeKeys.SORT_VALUES, VARCHAR);
+            this.define.column(HugeKeys.OTHER_VERTEX, VARCHAR);
+            this.define.column(HugeKeys.PROPERTIES, LARGE_JSON);
+            // Primary keys
+            this.define.keys(HugeKeys.OWNER_VERTEX, HugeKeys.DIRECTION,
+                             HugeKeys.LABEL, HugeKeys.SORT_VALUES,
+                             HugeKeys.OTHER_VERTEX);
         }
 
         @Override
@@ -337,11 +300,11 @@ public class MysqlTables {
             this.deleteEdgesByLabel(session, entry.id());
         }
 
-        protected void deleteEdgesByLabel(MysqlSessions.Session session,
-                                          Id label) {
+        private void deleteEdgesByLabel(MysqlSessions.Session session,
+                                        Id label) {
             PreparedStatement deleteStmt;
             try {
-                // Create or get insert prepare statement
+                // Create or get delete prepare statement
                 deleteStmt = session.prepareStatement(this.delByLabelTemplate);
                 // Delete edges
                 deleteStmt.setObject(1, label.asLong());
@@ -398,7 +361,7 @@ public class MysqlTables {
         }
     }
 
-    public static abstract class Index extends MysqlTable {
+    public abstract static class Index extends MysqlTableTemplate {
 
         public Index(String table) {
             super(table);
@@ -434,28 +397,14 @@ public class MysqlTables {
 
         public SecondaryIndex() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap.of(
-                    HugeKeys.FIELD_VALUES, VARCHAR,
-                    HugeKeys.INDEX_LABEL_ID, DATATYPE_IL,
-                    HugeKeys.ELEMENT_IDS, VARCHAR
-            );
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(
-                    HugeKeys.FIELD_VALUES,
-                    HugeKeys.INDEX_LABEL_ID,
-                    HugeKeys.ELEMENT_IDS
-            );
-            this.createTable(session, columns, pkeys);
-        }
-
-        @Override
-        protected List<HugeKeys> idColumnName() {
-            return ImmutableList.of(HugeKeys.FIELD_VALUES,
-                                    HugeKeys.INDEX_LABEL_ID,
-                                    HugeKeys.ELEMENT_IDS);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.FIELD_VALUES, VARCHAR);
+            this.define.column(HugeKeys.INDEX_LABEL_ID, DATATYPE_IL);
+            this.define.column(HugeKeys.ELEMENT_IDS, VARCHAR);
+            // Primary keys
+            this.define.keys(HugeKeys.FIELD_VALUES,
+                             HugeKeys.INDEX_LABEL_ID,
+                             HugeKeys.ELEMENT_IDS);
         }
 
         @Override
@@ -472,28 +421,14 @@ public class MysqlTables {
 
         public RangeIndex() {
             super(TABLE);
-        }
-
-        @Override
-        public void init(MysqlSessions.Session session) {
-            ImmutableMap<HugeKeys, String> columns = ImmutableMap.of(
-                    HugeKeys.INDEX_LABEL_ID, DATATYPE_IL,
-                    HugeKeys.FIELD_VALUES, DOUBLE,
-                    HugeKeys.ELEMENT_IDS, VARCHAR
-            );
-            ImmutableSet<HugeKeys> pkeys = ImmutableSet.of(
-                    HugeKeys.INDEX_LABEL_ID,
-                    HugeKeys.FIELD_VALUES,
-                    HugeKeys.ELEMENT_IDS
-            );
-            this.createTable(session, columns, pkeys);
-        }
-
-        @Override
-        protected List<HugeKeys> idColumnName() {
-            return ImmutableList.of(HugeKeys.INDEX_LABEL_ID,
-                                    HugeKeys.FIELD_VALUES,
-                                    HugeKeys.ELEMENT_IDS);
+            this.define = new TableDefine();
+            this.define.column(HugeKeys.INDEX_LABEL_ID, DATATYPE_IL);
+            this.define.column(HugeKeys.FIELD_VALUES, DOUBLE);
+            this.define.column(HugeKeys.ELEMENT_IDS, VARCHAR);
+            // Primary keys
+            this.define.keys(HugeKeys.INDEX_LABEL_ID,
+                             HugeKeys.FIELD_VALUES,
+                             HugeKeys.ELEMENT_IDS);
         }
 
         @Override
