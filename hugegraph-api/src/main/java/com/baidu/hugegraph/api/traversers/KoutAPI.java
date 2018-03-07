@@ -22,6 +22,7 @@ package com.baidu.hugegraph.api.traversers;
 import java.util.Set;
 
 import javax.inject.Singleton;
+import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
@@ -55,7 +56,9 @@ public class KoutAPI extends API {
                       @QueryParam("source") String source,
                       @QueryParam("direction") String direction,
                       @QueryParam("label") String edgeLabel,
-                      @QueryParam("depth") int depth) {
+                      @QueryParam("depth") int depth,
+                      @QueryParam("nearest")
+                      @DefaultValue("true")  boolean nearest) {
         LOG.debug("Graph [{}] get k-out from '{}' with " +
                   "direction {}, edge label {} and depth '{}'",
                   graph, source, direction, edgeLabel, depth);
@@ -66,7 +69,7 @@ public class KoutAPI extends API {
         HugeGraph g = graph(manager, graph);
 
         HugeTraverser traverser = new HugeTraverser(g);
-        Set<Id> ids = traverser.kout(sourceId, dir, edgeLabel, depth);
+        Set<Id> ids = traverser.kout(sourceId, dir, edgeLabel, depth, nearest);
         return manager.serializer(g).writeIds("vertices", ids);
     }
 }
