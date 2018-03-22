@@ -23,4 +23,4 @@ else
 fi
 
 exec $JAVA -cp $LIB/hugegraph-dist-*.jar -Djava.ext.dirs=$LIB/ \
-com.baidu.hugegraph.dist.InitStore $CONF/gremlin-server.yaml | grep INFO
+com.baidu.hugegraph.cmd.InitStore $CONF/gremlin-server.yaml | grep INFO
