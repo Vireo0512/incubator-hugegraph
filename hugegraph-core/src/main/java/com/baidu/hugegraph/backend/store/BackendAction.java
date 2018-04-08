@@ -19,6 +19,8 @@
 
 package com.baidu.hugegraph.backend.store;
 
+import com.baidu.hugegraph.type.define.Action;
+
 public class BackendAction {
 
     private final Action action;
@@ -44,33 +46,5 @@ public class BackendAction {
     @Override
     public String toString() {
         return String.format("entry: %s, action: %s", this.entry, this.action);
-    }
-
-    public enum Action {
-
-        INSERT(0, "insert"),
-
-        APPEND(1, "append"),
-
-        ELIMINATE(2, "eliminate"),
-
-        DELETE(3, "delete");
-
-        private final byte code;
-        private final String name;
-
-        private Action(int code, String name) {
-            assert code < 256;
-            this.code = (byte) code;
-            this.name = name;
-        }
-
-        public byte code() {
-            return this.code;
-        }
-
-        public String string() {
-            return this.name;
-        }
     }
 }
