@@ -35,10 +35,14 @@ import org.slf4j.Logger;
 
 import com.baidu.hugegraph.HugeGraph;
 import com.baidu.hugegraph.api.API;
+import com.baidu.hugegraph.api.filter.CompressInterceptor.Compress;
 import com.baidu.hugegraph.api.graph.VertexAPI;
 import com.baidu.hugegraph.backend.id.Id;
+import com.baidu.hugegraph.backend.query.ConditionQuery;
 import com.baidu.hugegraph.core.GraphManager;
 import com.baidu.hugegraph.server.RestServer;
+import com.baidu.hugegraph.type.HugeType;
+import com.baidu.hugegraph.type.Shard;
 import com.baidu.hugegraph.util.E;
 import com.baidu.hugegraph.util.Log;
 
@@ -49,10 +53,11 @@ public class VerticesAPI extends API {
     private static final Logger LOG = Log.logger(RestServer.class);
 
     @GET
+    @Compress
     @Produces(APPLICATION_JSON_WITH_CHARSET)
-    public String get(@Context GraphManager manager,
-                      @PathParam("graph") String graph,
-                      @QueryParam("ids") List<String> stringIds) {
+    public String list(@Context GraphManager manager,
+                       @PathParam("graph") String graph,
+                       @QueryParam("ids") List<String> stringIds) {
         LOG.debug("Graph [{}] get vertices by ids: {}", graph, stringIds);
 
         E.checkArgument(stringIds != null && !stringIds.isEmpty(),
@@ -66,6 +71,42 @@ public class VerticesAPI extends API {
         HugeGraph g = graph(manager, graph);
 
         Iterator<Vertex> vertices = g.vertices(ids);
+        return manager.serializer(g).writeVertices(vertices, false);
+    }
+
+    @GET
+    @Path("shards")
+    @Compress
+    @Produces(APPLICATION_JSON_WITH_CHARSET)
+    public String shards(@Context GraphManager manager,
+                         @PathParam("graph") String graph,
+                         @QueryParam("split_size") long splitSize) {
+        LOG.debug("Graph [{}] get vertex shards with split size '{}'",
+                  graph, splitSize);
+
+        HugeGraph g = graph(manager, graph);
+        List<Shard> shards = g.graphTransaction()
+                              .metadata(HugeType.VERTEX, "splits", splitSize);
+        return manager.serializer(g).writeShards(shards);
+    }
+
+    @GET
+    @Path("scan")
+    @Compress
+    @Produces(APPLICATION_JSON_WITH_CHARSET)
+    public String scan(@Context GraphManager manager,
+                       @PathParam("graph") String graph,
+                       @QueryParam("start") String start,
+                       @QueryParam("end") String end) {
+        LOG.debug("Graph [{}] query vertices by shard(start: {}, end: {}) ",
+                  graph, start, end);
+
+        HugeGraph g = graph(manager, graph);
+
+        ConditionQuery query = new ConditionQuery(HugeType.VERTEX);
+        query.scan(start, end);
+        Iterator<Vertex> vertices = g.vertices(query);
+
         return manager.serializer(g).writeVertices(vertices, false);
     }
 }
