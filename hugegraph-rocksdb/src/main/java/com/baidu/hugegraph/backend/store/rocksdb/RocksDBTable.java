@@ -30,10 +30,10 @@ import com.baidu.hugegraph.backend.query.Query;
 import com.baidu.hugegraph.backend.serializer.BinaryBackendEntry;
 import com.baidu.hugegraph.backend.serializer.BinaryEntryIterator;
 import com.baidu.hugegraph.backend.serializer.BinaryEntryIterator.PageState;
-import com.baidu.hugegraph.backend.serializer.BinarySerializer;
 import com.baidu.hugegraph.backend.store.BackendEntry;
 import com.baidu.hugegraph.backend.store.BackendEntry.BackendColumn;
 import com.baidu.hugegraph.backend.store.BackendEntry.BackendColumnIterator;
+import com.baidu.hugegraph.backend.store.BackendEntryIterator;
 import com.baidu.hugegraph.backend.store.BackendTable;
 import com.baidu.hugegraph.backend.store.rocksdb.RocksDBSessions.Session;
 import com.baidu.hugegraph.exception.NotSupportException;
@@ -48,8 +48,11 @@ public class RocksDBTable extends BackendTable<Session, BackendEntry> {
 
     private static final Logger LOG = Log.logger(RocksDBStore.class);
 
+    private final RocksDBShardSpliter shardSpliter;
+
     public RocksDBTable(String database, String table) {
         super(String.format("%s+%s", database, table));
+        this.shardSpliter = new RocksDBShardSpliter(this.table());
     }
 
     @Override
@@ -58,8 +61,7 @@ public class RocksDBTable extends BackendTable<Session, BackendEntry> {
             E.checkArgument(args.length == 1,
                             "The args count of %s must be 1", meta);
             long splitSize = (long) args[0];
-            RocksDBRange range = new RocksDBRange(session, this.table());
-            return range.getSplits(splitSize);
+            return this.shardSpliter.getSplits(session, splitSize);
         });
     }
 
@@ -165,18 +167,47 @@ public class RocksDBTable extends BackendTable<Session, BackendEntry> {
     }
 
     protected BackendColumnIterator queryByRange(Session session, Shard shard) {
-        byte[] start = RocksDBRange.position(shard.start());
-        byte[] end = RocksDBRange.position(shard.end());
+        byte[] start = this.shardSpliter.position(shard.start());
+        byte[] end = this.shardSpliter.position(shard.end());
         return session.scan(this.table(), start, end);
     }
 
-    protected static BinaryEntryIterator newEntryIterator(
-                                         BackendColumnIterator cols,
-                                         Query query) {
-        HugeType t = query.resultType();
-        return new BinaryEntryIterator(cols, query, c ->
-            // NOTE: only support BinarySerializer currently
-            new BinaryBackendEntry(t, BinarySerializer.splitIdKey(t, c.name))
-        );
+    protected static BackendEntryIterator newEntryIterator(
+                                          BackendColumnIterator cols,
+                                          Query query) {
+        return new BinaryEntryIterator<BackendColumn>(cols, query,
+                                                      (entry, col) -> {
+            if (entry == null || !entry.belongToMe(col)) {
+                HugeType type = query.resultType();
+                // NOTE: only support BinaryBackendEntry currently
+                entry = new BinaryBackendEntry(type, col.name);
+            }
+            entry.columns(col);
+            return entry;
+        });
+    }
+
+    private static class RocksDBShardSpliter extends ShardSpliter<Session> {
+
+        private static final String MEM_SIZE = "rocksdb.size-all-mem-tables";
+        private static final String SST_SIZE = "rocksdb.total-sst-files-size";
+
+        private static final String NUM_KEYS = "rocksdb.estimate-num-keys";
+
+        public RocksDBShardSpliter(String table) {
+            super(table);
+        }
+
+        @Override
+        public long estimateDataSize(Session session) {
+            long mem = Long.parseLong(session.property(this.table(), MEM_SIZE));
+            long sst = Long.parseLong(session.property(this.table(), SST_SIZE));
+            return mem + sst;
+        }
+
+        @Override
+        public long estimateNumKeys(Session session) {
+            return Long.parseLong(session.property(this.table(), NUM_KEYS));
+        }
     }
 }

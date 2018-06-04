@@ -19,7 +19,7 @@
 
 package com.baidu.hugegraph.backend.store.palo;
 
-import com.baidu.hugegraph.backend.store.TableBackendEntry;
+import com.baidu.hugegraph.backend.serializer.TableBackendEntry;
 import com.baidu.hugegraph.backend.store.mysql.MysqlSerializer;
 import com.baidu.hugegraph.schema.SchemaLabel;
 import com.baidu.hugegraph.type.define.HugeKeys;
