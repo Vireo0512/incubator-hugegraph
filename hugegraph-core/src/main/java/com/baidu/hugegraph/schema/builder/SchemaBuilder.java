@@ -19,6 +19,7 @@
 
 package com.baidu.hugegraph.schema.builder;
 
+import com.baidu.hugegraph.backend.id.Id;
 import com.baidu.hugegraph.schema.SchemaElement;
 
 public interface SchemaBuilder<T extends SchemaElement> {
@@ -31,7 +32,7 @@ public interface SchemaBuilder<T extends SchemaElement> {
 
     public T eliminate();
 
-    public void remove();
+    public Id remove();
 
     public SchemaBuilder<T> ifNotExist();
 
