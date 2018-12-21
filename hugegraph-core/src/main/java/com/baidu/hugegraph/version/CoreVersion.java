@@ -32,7 +32,8 @@ public class CoreVersion {
     public static final String NAME = "hugegraph-core";
 
     // The second parameter of Version.of() is for IDE running without JAR
-    public static final Version VERSION = Version.of(CoreVersion.class, "0.9.0");
+    public static final Version VERSION = Version.of(CoreVersion.class,
+                                                     "0.9.1");
 
     public static final String GREMLIN_VERSION = "3.2.5";
 
