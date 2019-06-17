@@ -19,151 +19,21 @@
 
 package com.baidu.hugegraph.config;
 
-import java.lang.reflect.Method;
-import java.util.List;
-import java.util.Set;
-
-import org.apache.commons.configuration.PropertyConverter;
-import org.slf4j.Logger;
-
-import com.baidu.hugegraph.util.E;
-import com.baidu.hugegraph.util.Log;
-import com.google.common.base.Joiner;
 import com.google.common.base.Predicate;
-import com.google.common.collect.ImmutableSet;
 
-public class ConfigOption<T> {
-
-    private static final Logger LOG = Log.logger(ConfigOption.class);
-
-    private static final Set<Class<?>> ACCEPTED_DATA_TYPES;
-    private static final String ACCEPTED_DATA_TYPES_STRING;
-
-    static {
-        ACCEPTED_DATA_TYPES = ImmutableSet.of(
-                Boolean.class,
-                Short.class,
-                Integer.class,
-                Byte.class,
-                Long.class,
-                Float.class,
-                Double.class,
-                String.class,
-                String[].class,
-                List.class
-        );
-
-        ACCEPTED_DATA_TYPES_STRING = Joiner.on(", ").join(ACCEPTED_DATA_TYPES);
-    }
-
-    private final String name;
-    private final String desc;
-    private final boolean required;
-    private final Class<T> dataType;
-    private final T defaultValue;
-    private final Predicate<T> checkFunc;
+public class ConfigOption<T> extends TypedOption<T, T> {
 
     public ConfigOption(String name, String desc, T value) {
         this(name, desc, null, value);
     }
 
     @SuppressWarnings("unchecked")
-    public ConfigOption(String name, String desc, Predicate<T> func, T value) {
-        this(name, false, desc, func, (Class<T>) value.getClass(), value);
+    public ConfigOption(String name, String desc, Predicate<T> pred, T value) {
+        this(name, false, desc, pred, (Class<T>) value.getClass(), value);
     }
 
-    @SuppressWarnings("unchecked")
     public ConfigOption(String name, boolean required, String desc,
-                        Predicate<T> func, Class<T> type, T value) {
-        E.checkNotNull(name, "name");
-        E.checkNotNull(type, "dataType");
-
-        this.name = name;
-        this.dataType = (Class<T>) this.checkAndAssignDataType(type);
-        this.defaultValue = value;
-        this.required = required;
-        this.desc = desc;
-        this.checkFunc = func;
-
-        this.check(this.defaultValue);
-    }
-
-    private Class<?> checkAndAssignDataType(Class<T> dataType) {
-        for (Class<?> clazz : ACCEPTED_DATA_TYPES) {
-            if (clazz.isAssignableFrom(dataType)) {
-                return clazz;
-            }
-        }
-
-        String msg = String.format("Input data type '%s' doesn't belong " +
-                                   "to acceptable type set: [%s]",
-                                   dataType, ACCEPTED_DATA_TYPES_STRING);
-        throw new IllegalArgumentException(msg);
-    }
-
-    public String name() {
-        return this.name;
-    }
-
-    public Class<T> dataType() {
-        return this.dataType;
-    }
-
-    public String desc() {
-        return this.desc;
-    }
-
-    public boolean required() {
-        return this.required;
-    }
-
-    public T defaultValue() {
-        return this.defaultValue;
-    }
-
-    @SuppressWarnings("unchecked")
-    public T convert(Object value) {
-        return (T) this.convert(value, this.dataType);
-    }
-
-    public Object convert(Object value, Class<?> dataType) {
-        if (dataType.equals(String.class)) {
-            return value;
-        }
-
-        // Use PropertyConverter method `toXXX` convert value
-        String methodTo = "to" + dataType.getSimpleName();
-        try {
-            Method method = PropertyConverter.class.getMethod(
-                            methodTo, Object.class);
-            return method.invoke(null, value);
-        } catch (ReflectiveOperationException e) {
-            LOG.error("Invalid type of value '{}' for option '{}'",
-                      value, this.name, e);
-            throw new ConfigException(
-                      "Invalid type of value '%s' for option '%s', " +
-                      "expect '%s' type",
-                      value, this.name, dataType.getSimpleName());
-        }
-    }
-
-    public void check(Object value) {
-        E.checkNotNull(value, "value", this.name);
-        E.checkArgument(this.dataType.isInstance(value),
-                        "Invalid type of value '%s' for option '%s'",
-                        value, this.name);
-        if (this.checkFunc != null) {
-            @SuppressWarnings("unchecked")
-            T result = (T) value;
-            E.checkArgument(this.checkFunc.apply(result),
-                            "Invalid option value for '%s': %s",
-                            this.name, value);
-        }
-    }
-
-    @Override
-    public String toString() {
-        return String.format("[%s]%s=%s", this.dataType.getSimpleName(),
-                             this.name, this.defaultValue);
+                        Predicate<T> pred, Class<T> type, T value) {
+        super(name, required, desc, pred, type, value);
     }
 }
