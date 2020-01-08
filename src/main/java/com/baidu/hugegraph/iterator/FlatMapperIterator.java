@@ -29,48 +29,63 @@ public class FlatMapperIterator<T, R> extends WrappedIterator<R> {
     private final Iterator<T> originIterator;
     private final Function<T, Iterator<R>> mapperCallback;
 
-    protected Iterator<R> results;
+    protected Iterator<R> batchIterator;
 
     public FlatMapperIterator(Iterator<T> origin,
                               Function<T, Iterator<R>> mapper) {
         this.originIterator = origin;
         this.mapperCallback = mapper;
-        this.results = null;
+        this.batchIterator = null;
     }
 
     @Override
-    protected Iterator<?> originIterator() {
+    public void close() throws Exception {
+        this.resetBatchIterator();
+        super.close();
+    }
+
+    @Override
+    protected Iterator<T> originIterator() {
         return this.originIterator;
     }
 
     @Override
     protected final boolean fetch() {
-        if (this.results != null && this.fetchMapped()) {
+        if (this.batchIterator != null && this.fetchFromBatch()) {
             return true;
         }
 
         while (this.originIterator.hasNext()) {
             T next = this.originIterator.next();
-            assert this.results == null;
-            this.results = this.mapperCallback.apply(next);
-            if (this.results != null && this.fetchMapped()) {
+            assert this.batchIterator == null;
+            // Do fetch
+            this.batchIterator = this.mapperCallback.apply(next);
+            if (this.batchIterator != null && this.fetchFromBatch()) {
                 return true;
             }
         }
         return false;
     }
 
-    protected boolean fetchMapped() {
-        E.checkNotNull(this.results, "mapper results");
-        while (this.results.hasNext()) {
-            R result = this.results.next();
+    protected boolean fetchFromBatch() {
+        E.checkNotNull(this.batchIterator, "mapper results");
+        while (this.batchIterator.hasNext()) {
+            R result = this.batchIterator.next();
             if (result != null) {
                 assert this.current == none();
                 this.current = result;
                 return true;
             }
         }
-        this.results = null;
+        this.resetBatchIterator();
         return false;
+    }
+
+    protected final void resetBatchIterator() {
+        if (this.batchIterator == null) {
+            return;
+        }
+        close(this.batchIterator);
+        this.batchIterator = null;
     }
 }
