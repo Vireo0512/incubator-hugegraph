@@ -20,73 +20,31 @@
 package com.baidu.hugegraph.auth;
 
 import java.net.InetAddress;
-import java.util.HashMap;
-import java.util.Map;
 
 import org.apache.commons.lang.NotImplementedException;
-import org.apache.tinkerpop.gremlin.groovy.jsr223.dsl.credential.CredentialGraphTokens;
-import org.apache.tinkerpop.gremlin.server.auth.AuthenticationException;
+import org.apache.tinkerpop.gremlin.structure.util.GraphFactory;
 
-import com.baidu.hugegraph.auth.HugeGraphAuthProxy.Context;
+import com.baidu.hugegraph.GremlinGraph;
 import com.baidu.hugegraph.config.HugeConfig;
-import com.baidu.hugegraph.config.OptionSpace;
 import com.baidu.hugegraph.config.ServerOptions;
 import com.baidu.hugegraph.util.E;
 
 public class StandardAuthenticator implements HugeAuthenticator {
 
-    public static final String KEY_USERNAME =
-                               CredentialGraphTokens.PROPERTY_USERNAME;
-    public static final String KEY_PASSWORD =
-                               CredentialGraphTokens.PROPERTY_PASSWORD;
-
-    private final Map<String, String> tokens;
-
-    public StandardAuthenticator() {
-        this.tokens = new HashMap<>();
-    }
+    private GremlinGraph graph = null;
 
     @Override
     public void setup(HugeConfig config) {
-        this.tokens.put(User.USER_ADMIN, config.get(ServerOptions.ADMIN_TOKEN));
-        this.tokens.putAll(config.getMap(ServerOptions.USER_TOKENS));
+        String graphName = config.get(ServerOptions.AUTH_GRAPH_STORE);
+        String graphPath = config.getMap(ServerOptions.GRAPHS).get(graphName);
+        E.checkArgument(graphPath != null,
+                        "Invalid graph name '%s'", graphName);
+        this.graph = (GremlinGraph) GraphFactory.open(graphPath);
     }
 
-    @Override
-    public void setup(final Map<String, Object> config) {
-        E.checkState(config != null,
-                     "Must provide a 'config' in the 'authentication'");
-        String path = (String) config.get("tokens");
-        E.checkState(path != null,
-                     "Credentials configuration missing key 'tokens'");
-        OptionSpace.register("tokens", ServerOptions.instance());
-        this.setup(new HugeConfig(path));
-    }
-
-    @Override
-    public User authenticate(final Map<String, String> credentials)
-                             throws AuthenticationException {
-        User user = User.ANONYMOUS;
-        if (this.requireAuthentication()) {
-            String username = credentials.get(KEY_USERNAME);
-            String password = credentials.get(KEY_PASSWORD);
-
-            // Currently we just use config tokens to authenticate
-            String role = this.authenticate(username, password);
-            if (!verifyRole(role)) {
-                // Throw if not certified
-                String message = "Incorrect username or password";
-                throw new AuthenticationException(message);
-            }
-            user = new User(username, role);
-        }
-        /*
-         * Set authentication context
-         * TODO: unset context after finishing a request
-         */
-        HugeGraphAuthProxy.setContext(new Context(user));
-
-        return user;
+    protected String matchUser(String username, String password) {
+        E.checkState(this.graph != null, "Must setup Authenticator first");
+        return this.graph.matchUser(username, password);
     }
 
     /**
@@ -95,33 +53,24 @@ public class StandardAuthenticator implements HugeAuthenticator {
      * @param password  the password for authentication
      * @return String No permission if return ROLE_NONE else return a role
      */
+    @Override
     public String authenticate(final String username, final String password) {
         E.checkArgumentNotNull(username,
                                "The username parameter can't be null");
         E.checkArgumentNotNull(password,
                                "The password parameter can't be null");
 
-        String role;
-        if (password.equals(this.tokens.get(username))) {
-            // Return user name as role
-            role = username;
-        } else {
+        String role = this.matchUser(username, password);
+        if (role == null) {
             role = ROLE_NONE;
+        } else if (username.equals(User.USER_ADMIN)) {
+            role = ROLE_ADMIN;
         }
-
         return role;
     }
 
     @Override
     public SaslNegotiator newSaslNegotiator(InetAddress remoteAddress) {
         throw new NotImplementedException("SaslNegotiator is unsupported");
-    }
-
-    public static final boolean verifyRole(String role) {
-        if (role == ROLE_NONE || role == null || role.isEmpty()) {
-            return false;
-        } else {
-            return true;
-        }
     }
 }
