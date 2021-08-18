@@ -32,6 +32,7 @@ import com.baidu.hugegraph.dist.RegisterUtil;
     VertexLabelApiTest.class,
     EdgeLabelApiTest.class,
     IndexLabelApiTest.class,
+    SchemaApiTest.class,
     VertexApiTest.class,
     EdgeApiTest.class,
     TaskApiTest.class,
