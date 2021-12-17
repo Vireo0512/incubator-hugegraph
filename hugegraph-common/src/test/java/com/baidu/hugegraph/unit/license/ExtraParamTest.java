@@ -23,7 +23,7 @@ import java.io.IOException;
 
 import org.junit.Test;
 
-import com.baidu.hugegraph.license.ExtraParam;
+import com.baidu.hugegraph.license.LicenseExtraParam;
 import com.baidu.hugegraph.testutil.Assert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -47,7 +47,7 @@ public class ExtraParamTest {
                 + "\"edges\":2000"
                 + "}";
         ObjectMapper mapper = new ObjectMapper();
-        ExtraParam param = mapper.readValue(json, ExtraParam.class);
+        LicenseExtraParam param = mapper.readValue(json, LicenseExtraParam.class);
         Assert.assertEquals("server-1", param.id());
         Assert.assertEquals("0.10.2", param.version());
         Assert.assertEquals(3, param.graphs());
